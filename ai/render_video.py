@@ -42,9 +42,25 @@ def render_video(storyboard, output):
                 f"[{i*2+1}:a]aformat=sample_rates=48000:channel_layouts=stereo,apad,atrim=duration={duration:.6f},asetpts=PTS-STARTPTS[a{i}]",
             ])
             tracks.append(f"[v{i}][a{i}]")
-            text = " ".join(scene.get("subtitle", "").split())
-            if text:
-                captions.append(f"{len(captions)+1}\n{srt_time(start)} --> {srt_time(end)}\n{text}")
+
+            scene_captions = scene.get("captions")
+            if scene_captions is None:
+                scene_captions = [
+                    {"start": start, "end": end, "text": scene.get("subtitle", "")}
+                ]
+
+            for cue in scene_captions:
+                cue_start, cue_end = cue["start"], cue["end"]
+                if not start <= cue_start < cue_end <= end:
+                    raise ValueError(f"第 {i + 1} 个镜头的字幕超出镜头时间范围")
+
+                text = " ".join(cue["text"].split())
+                if text:
+                    captions.append(
+                        f"{len(captions) + 1}\n"
+                        f"{srt_time(cue_start)} --> {srt_time(cue_end)}\n"
+                        f"{text}"
+                    )
             elapsed = end
         filters.append("".join(tracks) + f"concat=n={len(scenes)}:v=1:a=1[video][audio]")
         video = "[video]"
