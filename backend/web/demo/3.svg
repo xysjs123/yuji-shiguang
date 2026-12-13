@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 470">
+<defs>
+ <linearGradient id="night" x2="0" y2="1"><stop stop-color="#354769"/><stop offset=".55" stop-color="#bc91a1"/><stop offset=".84" stop-color="#ffb57c"/></linearGradient>
+ <pattern id="lights" width="36" height="30" patternUnits="userSpaceOnUse"><rect x="4" y="3" width="23" height="20" rx="3" fill="#ffd989"/></pattern>
+</defs>
+<path fill="url(#night)" d="M0 0h700v470H0z"/>
+<circle cx="488" cy="125" r="59" fill="#fff1c3"/>
+<path stroke="#ffefce" stroke-width="4" stroke-linecap="round" d="M278 88h.1m-124 40h.1m420-65h.1m-187 73h.1m-300-52h.1m225 72h.1m296-31h.1"/>
+<path fill="#786d8e" d="M0 183l190 79 108-48 90 39 181-81 131 74v224H0Z"/>
+<path fill="#424c6b" d="M0 151q222 58 361 155 213-102 339-126v290H0Z"/>
+<path fill="#233c55" d="M0 237q112 19 179 82 358-14 521-68v219H0Z"/>
+<path fill="#162c42" d="M0 337h700v133H0Z"/>
+<path fill="#f9b85e" d="M551 261h24v19h-24z"/><path d="M537 261l26-22 27 22Z" fill="#292e42"/>
+<path d="M0 344h700" stroke="#9895a1" stroke-width="6"/>
+<path d="M70 278h375q41 0 62 28l15 24H70z" fill="#efdbb3"/>
+<path fill="#ac5440" d="M70 309h440l12 21H70Z"/>
+<path d="M83 284h362v25H83z" fill="url(#lights)"/>
+<path stroke="#26374b" stroke-width="9" d="M179 277v56m137-56v56"/>
+<path d="M476 289l19 19h-32v-19Z" fill="#283748"/>
+<path d="M511 314l189-23v34Z" fill="#ffe29a" opacity=".36"/>
+<g fill="#101f34"><path d="M0 356q111 47 208 24 210-24 346 39l146-69v120H0Z"/><path d="M53 160l-73 211h146zm594 60l-69 186h130z"/></g>
+</svg>

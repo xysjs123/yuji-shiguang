@@ -1,0 +1,8 @@
+fastapi==0.168.0
+uvicorn==0.56.0
+python-multipart==0.0.34
+Pillow==13.0.0
+av==19.1.0
+-r ../ai/requirements-audio.txt
+-r ../ai/requirements-sensevoice.txt
+numpy>=2,<3

@@ -17,3 +17,7 @@ __pycache__/
 *.mp4
 *.heic
 *.mov
+/work/
+/outputs/
+/backend/data/
+!backend/web/demo/*.mp3

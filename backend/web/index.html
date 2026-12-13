@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>语记时光 · 有声相册</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/album.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand"><svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect width="36" height="36" rx="12" fill="#286459"/><g stroke="#fff9df" stroke-width="2.7" stroke-linecap="round"><path d="M8 16v4m5-8v12m5-17v22m5-17v12m5-8v4"/></g></svg>语记时光</div>
+      <button id="add" class="primary" disabled>＋ 添加照片</button>
+    </header>
+    <h1>有声相册</h1>
+    <p class="hint">点照片听声音，再点一下暂停。</p>
+    <p id="notice" role="status">正在打开相册…</p>
+    <section id="mine" class="grid" aria-label="我的照片"></section>
+    <section id="examples" hidden>
+      <h2>试着点一点 <small>示例 · 合成旁白</small></h2>
+      <div id="sample" class="grid"></div>
+    </section>
+    <audio id="player" preload="none"></audio>
+    <template id="card">
+      <button class="card" aria-pressed="false">
+        <span class="image"><img alt=""><span class="icon"></span><span class="time"></span><span class="progress"></span></span>
+        <span class="caption"><strong></strong><span class="state">播放</span></span>
+      </button>
+    </template>
+  </main>
+  <dialog id="editor" aria-labelledby="heading">
+    <div class="top"><h2 id="heading">添加有声照片</h2><button id="cancel">取消</button></div>
+    <label class="pick" id="pickPhoto"><img id="preview" alt="所选照片" hidden><span>＋ 选择照片</span>
+      <input id="photo" type="file" accept="image/jpeg,image/png,image/webp">
+    </label>
+    <div class="actions">
+      <button id="record">开始录音</button>
+      <label class="choose">选择录音<input id="file" type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.webm"></label>
+    </div>
+    <div id="status" role="status"></div>
+    <audio id="listen" controls hidden></audio>
+    <label class="language">转写语言
+      <select id="language"><option value="yue">粤语</option><option value="auto">自动识别</option></select>
+    </label>
+    <button id="save" class="primary" disabled>保存到相册</button>
+  </dialog>
+</body>
+</html>
