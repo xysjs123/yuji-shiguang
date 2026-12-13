@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 470">
+<defs>
+ <linearGradient id="sun" x2=".7" y2="1"><stop stop-color="#ffe694"/><stop offset="1" stop-color="#efa053"/></linearGradient>
+ <g id="fruit"><circle r="49" fill="#d96929"/><circle cx="-4" cy="-5" r="46" fill="#f69224"/><path d="M-33-18q7-16 24-17" stroke="#ffce64" fill="none" stroke-width="6" stroke-linecap="round"/><path fill="#395e37" d="M-6-46q-51 7-62-38 46-4 62 38M0-45q53-36 77 3-50 26-77-3"/></g>
+ <g id="leaf"><path d="M0 0Q52-67 127-7 76 45 0 0" fill="#52773d"/><path d="M0 0l88-5" stroke="#92a250" stroke-width="4"/></g>
+</defs>
+<path fill="url(#sun)" d="M0 0h700v470H0z"/>
+<circle cx="170" cy="166" r="85" fill="#fff3be"/>
+<path fill="#afad64" d="M0 230Q110 163 289 241T700 201v269H0Z"/>
+<path fill="#7c9248" d="M0 216q201 99 347 70t353-42v226H0Z"/>
+<path fill="#ffebbb" d="M99 252l127-81 120 78v137H99z"/><path fill="#d59354" d="M346 249h111v133H346Z"/>
+<path fill="#97492e" d="M65 259l153-106h128l141 105H331l-109-78-111 79Z"/>
+<path fill="#3d5746" d="M198 290h49v96h-49zm-59-16h33v40h-33zm139 0h32v40h-32z"/>
+<path d="M0 321q192 74 340 43t360-85v191H0Z" fill="#446641"/>
+<path d="M208 374q207 11 266 96H322q-36-54-114-96" fill="#ddab62"/>
+<path stroke="#54452b" stroke-width="22" fill="none" d="M732 235Q582 55 276 63m291 66Q446 148 410 231"/>
+<g fill="#294f36"><circle cx="622" cy="13" r="219"/><circle cx="419" cy="-24" r="100"/><circle cx="699" cy="218" r="94"/></g>
+<use href="#leaf" transform="translate(364 61) rotate(157)"/><use href="#leaf" transform="translate(472 143) rotate(-143)"/>
+<use href="#leaf" transform="translate(528 145) rotate(41)"/><use href="#leaf" transform="translate(580 200) rotate(138)"/>
+<use href="#fruit" transform="translate(345 117) scale(.82)"/><use href="#fruit" transform="translate(480 191) scale(1.14)"/>
+<use href="#fruit" transform="translate(579 250) scale(1.29)"/><use href="#fruit" transform="translate(645 105) scale(.86)"/>
+<use href="#leaf" transform="translate(697 302) rotate(172)"/><use href="#leaf" transform="translate(706 339) rotate(157)"/>
+</svg>
