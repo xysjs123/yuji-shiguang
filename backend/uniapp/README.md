@@ -50,6 +50,31 @@ async function load() {
 - `transcript.status` 从 `pending`、`processing` 进入 `done` 或 `failed`。旧版未转写记录为 `not_requested`。显示 `transcript.text`，失败时显示 `transcript.error`，播放始终使用原录音。长于 30 秒的录音按 25 秒分段识别后拼接，跨段可能断句，没有分句时间戳。
 - `POST /api/memories/{id}/transcribe?language=auto` 返回 202，重复点击不会并发转写同一条。已有人工校对优先保留。用 `PATCH /api/memories/{id}/transcript` 发送 JSON `{"text":"校对后的文字"}`，用 `{"text":null}` 恢复机器原稿。校对不修改录音。
 
+## 一键成片
+
+更新后端后重新启动，打开 [接口文档](http://127.0.0.1:8765/docs) 查看「一键成片」。前端请用同一版本的 `frontend` 项目，首页跳转到 `pages/movie/movie.vue`。只使用当前 App 相册已上传的有声照片，直接传编号，无需传文件路径。下面的调用复用保存照片时的 Bearer 令牌。
+
+```js
+import { createVideo, getVideo, listVideos, downloadVideo } from '@/common/album.js'
+
+async function exportMovie(orderedIds) {
+  let job = await createVideo(orderedIds)
+  while (['pending', 'processing'].includes(job.status)) {
+    await new Promise(resolve => setTimeout(resolve, 1500))
+    job = await getVideo(job.id)
+  }
+  if (job.status === 'failed') throw new Error(job.error)
+  return downloadVideo(job.video_url) // 返回临时路径，交给 <video> 的 src
+}
+```
+
+1. `POST /api/videos` 发送 JSON，例如 `{"memory_ids":["第一张记录的id","第二张记录的id"]}`。必须是 2–20 个不同的真实编号，总时长不超过 10 分钟。返回 202，响应包含 `id`、`memory_ids`、`created_at`、`duration_ms`、`status`、`video_url` 和 `error`。同一顺序的进行中任务会复用。
+2. `GET /api/videos/{id}` 返回同样的字段。等待转写或排队时为 `pending`，合成中为 `processing`，成功为 `done`，失败为 `failed`。完成后修改字幕需重新生成，旧视频保留。
+3. 成功后用 `downloadVideo` 下载 `GET /api/videos/{id}/file.mp4`。直接将私有链接放进播放器可能缺少令牌。未完成时取文件返回 409，跨相册或素材缺失返回 404，纯音频、重复选图或超限返回 422。
+4. 退出重进时使用 `listVideos()` 查询 `GET /api/videos`，可以继续查看进度或回看已完成的作品。手机端无法连接时先检查 USB 转发，确认实际启动的是含有新接口的后端。
+
+真机验收时，分别录制「第一张」「第二张」「第三张」。点「清空选择」，按第三、第一、第二张的顺序选图并生成，检查换图、原声和字幕。返回首页再进入，播放历史作品，点「保存到手机相册」，最后在系统相册打开 MP4。
+
 ## 验收
 
 连续上传三组不同照片和录音。按第三、第一、第二张的顺序点听，切换时只听到当前原声。关掉 App 再打开，记录应仍存在。检查转写，改一个字后再播放，原声应不变。录音转写失败时仍能点听，恢复服务后可重试。模型下载与识别都在后端电脑上完成。

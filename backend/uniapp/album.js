@@ -45,6 +45,22 @@ export const listMemories = async () => call(uni.request, {
 export const getMemory = async id => call(uni.request, {
   url: BASE + '/api/memories/' + encodeURIComponent(id), header: await headers()
 })
+export const createVideo = async memoryIds => call(uni.request, {
+  url: BASE + '/api/videos', method: 'POST', header: await headers(),
+  data: {memory_ids: memoryIds}
+})
+export const getVideo = async id => call(uni.request, {
+  url: BASE + '/api/videos/' + encodeURIComponent(id), header: await headers()
+})
+export const listVideos = async () => call(uni.request, {
+  url: BASE + '/api/videos', header: await headers()
+})
+export async function downloadVideo(path) {
+  if (!/^\/api\/videos\/[a-f0-9]{32}\/file\.mp4$/.test(path)) {
+    throw new Error('无效的作品地址')
+  }
+  return call(uni.downloadFile, {url: BASE + path, header: await headers()})
+}
 export const retryTranscript = async (id, language = 'yue') => call(uni.request, {
   url: BASE + '/api/memories/' + encodeURIComponent(id) + '/transcribe?language=' + encodeURIComponent(language),
   method: 'POST', header: await headers()

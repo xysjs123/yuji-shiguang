@@ -1,5 +1,5 @@
 """语记时光：本机联调用的有声照片接口。"""
-from contextlib import closing
+from contextlib import asynccontextmanager, closing
 from datetime import datetime, timezone
 from hashlib import file_digest, sha256
 from pathlib import Path
@@ -19,6 +19,7 @@ from PIL import Image, ImageOps
 from pydantic import BaseModel, Field
 
 from .transcription import Transcriber, recognize
+from .videos import VideoWorker
 
 BASE = Path(__file__).resolve().parent
 MIB = 1024 * 1024
@@ -148,7 +149,14 @@ def create_app(data: Path, recognize_fn=recognize):
         return db
 
     worker = Transcriber(connect, data, recognize_fn)
-    app = FastAPI(title="语记时光 · 有声照片", lifespan=worker.lifespan)
+    videos = VideoWorker(connect, data)
+
+    @asynccontextmanager
+    async def lifespan(app):
+        async with worker.lifespan(app), videos.lifespan(app):
+            yield
+
+    app = FastAPI(title="语记时光 · 有声照片", lifespan=lifespan)
     with closing(connect()) as db:
         db.executescript("""
             CREATE TABLE IF NOT EXISTS memories (
@@ -321,6 +329,7 @@ def create_app(data: Path, recognize_fn=recognize):
         return FileResponse(path, media_type=mime, headers={
             "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
 
+    videos.register(app, device)
     app.mount("/", StaticFiles(directory=BASE / "web", html=True), name="web")
     return app
 

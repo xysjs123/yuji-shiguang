@@ -1,11 +1,11 @@
 """Single-process, persistent ASR queue. SQLite is the source of pending work."""
-from contextlib import closing, asynccontextmanager
+from contextlib import closing
 import logging
 from pathlib import Path
-import sqlite3
 from tempfile import TemporaryDirectory
-from threading import Event, Thread
 import wave
+
+from .worker import QueueWorker
 
 log = logging.getLogger(__name__)
 
@@ -35,35 +35,13 @@ def recognize(path: Path, language: str, duration_ms: int):
         return {"success": bool(texts), "text": "\n".join(texts), "error": "录音为静音"}
 
 
-class Transcriber:
+class Transcriber(QueueWorker):
     def __init__(self, connect, data, recognize_fn):
-        self.connect, self.data, self.recognize = connect, data, recognize_fn
-        self.wake = Event()
-        self.stop = Event()
+        super().__init__(connect, data, "yuji-asr")
+        self.recognize = recognize_fn
 
-    @asynccontextmanager
-    async def lifespan(self, app):
-        with closing(self.connect()) as db, db:
-            db.execute("UPDATE transcripts SET status='pending' WHERE status='processing'")
-        self.stop.clear()
-        worker = Thread(target=self.run, name="yuji-asr", daemon=True)
-        worker.start()
-        try:
-            yield
-        finally:
-            self.stop.set()
-            self.wake.set()
-            worker.join(timeout=5)
-
-    def run(self):
-        while not self.stop.is_set():
-            self.wake.clear()
-            try:
-                if self.process_one():
-                    continue
-            except sqlite3.Error:
-                log.exception("转写队列读写失败")
-            self.wake.wait(5)
+    def recover(self, db):
+        db.execute("UPDATE transcripts SET status='pending' WHERE status='processing'")
 
     def process_one(self):
         with closing(self.connect()) as db, db:

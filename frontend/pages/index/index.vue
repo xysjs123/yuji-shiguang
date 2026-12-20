@@ -1180,13 +1180,10 @@ export default {
     },
 
     createMovie() {
-      uni.showModal({
-        title: '一键成片',
-        content: '视频合成功能尚未接入，您可以先收藏照片与原声。',
-        showCancel: false,
-        confirmText: '知道了',
-        confirmColor: '#426B60'
-      })
+      if (this.isRecording || this.busy) return this.notify('请先完成当前操作')
+      if (isWeb()) return this.notify('请在手机 App 中使用已上传的有声照片成片')
+      this.stopAudio()
+      uni.navigateTo({ url: '/pages/movie/movie' })
     },
 
     showPrivacy() {

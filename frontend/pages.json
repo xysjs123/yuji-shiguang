@@ -5,6 +5,13 @@
 			"style": {
 				"navigationBarTitleText": "uni-app"
 			}
+		},
+		{
+			"path": "pages/movie/movie",
+			"style": {
+				"navigationBarTitleText": "一键成片",
+				"navigationBarBackgroundColor": "#F6F2E9"
+			}
 		}
 	],
 	"globalStyle": {
