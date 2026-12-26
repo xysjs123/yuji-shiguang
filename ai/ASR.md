@@ -16,3 +16,5 @@
 传入后端已校验权限、大小和时长的本地短录音，勿直接接收客户端指定的文件路径。同步函数，异步后端应放到工作线程执行。默认粤语 yue，也可用 auto。language 只反映请求设置。duration 为秒，无法读取时为 None。返回整段文字，不含分句时间戳。
 
 先保存原声及照片关联，再调用转写。失败时保留录音并允许重试。临时 WAV 自动清理，调用方负责保存返回值。
+
+普通话模式使用 language="zh"，与粤语共用 SenseVoiceSmall 模型。命令行示例为 `python -m ai.asr_service path/to/recording.wav --language zh`。手机端接入时，后端的 Language 枚举也需接受 zh。

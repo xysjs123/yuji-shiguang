@@ -10,12 +10,15 @@ from .prepare_audio import prepare_audio
 from .sensevoice import MODEL, recognize_audio
 
 
+SUPPORTED_LANGUAGES = ("yue", "zh", "auto")
+
+
 def transcribe(audio_path, language="yue"):
     """返回可序列化字典。language 是请求设置，duration 单位为秒。"""
     result = dict(success=False, text="", language=language, duration=None,
                   model="SenseVoiceSmall-int8", error=None)
-    if language not in ("yue", "auto"):
-        return {**result, "error": "仅支持 yue 或 auto"}
+    if language not in SUPPORTED_LANGUAGES:
+        return {**result, "error": "仅支持 yue、zh 或 auto"}
     try:
         if not isinstance(audio_path, (str, Path)) or not Path(audio_path).is_file():
             return {**result, "error": "找不到录音文件"}
@@ -40,7 +43,7 @@ def transcribe(audio_path, language="yue"):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("audio")
-    parser.add_argument("--language", choices=["yue", "auto"], default="yue")
+    parser.add_argument("--language", choices=SUPPORTED_LANGUAGES, default="yue")
     args = parser.parse_args()
     output = transcribe(args.audio, args.language)
     print(json.dumps(output, ensure_ascii=False, indent=2))
