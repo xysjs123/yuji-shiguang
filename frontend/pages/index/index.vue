@@ -110,7 +110,17 @@
           ></image>
         </view>
 
-        <text class="record-hint">
+        <view v-if="storyParent" class="story-guide">
+          <text v-if="storyRound" class="story-step">回忆访谈 {{ storyRound }} / 2</text>
+          <text class="record-hint">{{ storyQuestion }}</text>
+          <view v-if="storyRound && !audioPath && !isRecording" class="button-row">
+            <button class="secondary-button" :disabled="busy" @click="advanceStory(true)">跳过这题</button>
+            <button class="secondary-button" :disabled="busy" @click="finishStory">结束访谈</button>
+          </view>
+          <button v-if="storyRound === 1 && !audioPath && !isRecording"
+            class="secondary-button" :disabled="busy" @click="storyRound = 0">自由讲述</button>
+        </view>
+        <text v-else class="record-hint">
           这张照片背后，有着怎样的故事？
         </text>
 
@@ -187,7 +197,7 @@
               :disabled="busy"
               @click="saveMemory"
             >
-              {{ busy ? '正在保存' : '保存回忆' }}
+              {{ busy ? '正在保存' : (storyRound === 1 ? '保存并继续' : '保存回忆') }}
             </button>
           </view>
 
@@ -335,6 +345,8 @@
               {{ item.audio && playingPath === item.audio ? '停止播放' : '回听故事' }}
             </button>
 
+            <button v-if="item.remote && item.photo" class="secondary-button"
+              :disabled="busy || isRecording" @click="startStory(item)">补录故事</button>
             <button
               v-if="!item.remote"
               class="delete-button"
@@ -561,6 +573,9 @@ export default {
     return {
       currentTab: 'home',
       selectedPhoto: '',
+      storyParent: '',
+      storyRound: 0,
+      storySkippedFirst: false,
       memoryTitle: '',
       audioPath: '',
       isRecording: false,
@@ -579,6 +594,15 @@ export default {
   },
 
   computed: {
+    storyQuestion() {
+      if (this.storyRound === 1) return '您还记得这张照片大概是什么时候、在哪里拍的吗？'
+      if (this.storyRound === 2) {
+        return this.storySkippedFirst
+          ? '现在看到这张照片，您最先想起的是一件什么事？'
+          : '那一天有没有一件小事，或者一种感受，是您想留下来的？'
+      }
+      return '您想给这张照片留下一段什么故事？'
+    },
     totalMinutes() {
       const seconds = this.memories.reduce(
         (sum, item) => sum + (item.duration || 0),
@@ -668,6 +692,37 @@ export default {
       })
     },
 
+    startStory(item) {
+      if (this.busy || this.isRecording || !item.remote || !item.photo) return
+      if (this.audioPath) {
+        this.notify('请先保存或取消当前录音')
+        return
+      }
+      this.clearSelection()
+      this.storyParent = item.id
+      this.storyRound = 1
+      this.selectedPhoto = item.photo
+      this.memoryTitle = item.title || ''
+      this.currentTab = 'home'
+      this.$nextTick(() => uni.pageScrollTo({ selector: '.selected-card', duration: 300 }))
+    },
+
+    advanceStory(skipped) {
+      if (this.busy || this.isRecording) return
+      if (this.storyRound !== 1) {
+        this.finishStory()
+        return
+      }
+      this.resetRecording()
+      this.storySkippedFirst = skipped
+      this.storyRound = 2
+    },
+
+    finishStory() {
+      this.clearSelection()
+      this.currentTab = 'album'
+    },
+
     selectPhoto(source) {
       if (this.isRecording || this.busy) {
         this.notify('请先完成当前操作')
@@ -682,6 +737,7 @@ export default {
         success: res => {
           this.stopAudio()
           this.requestId = ''
+          this.clearSelection()
           this.selectedPhoto = res.tempFilePaths[0]
           this.audioPath = ''
           this.memoryTitle = ''
@@ -931,6 +987,9 @@ export default {
 
       this.stopAudio()
       this.selectedPhoto = ''
+      this.storyParent = ''
+      this.storyRound = 0
+      this.storySkippedFirst = false
       this.audioPath = ''
       this.memoryTitle = ''
       this.recordSeconds = 0
@@ -1093,7 +1152,8 @@ export default {
         } else {
           if (!this.requestId) this.requestId = newRequestId()
           const row = await saveRemoteMemory({
-            photo: this.selectedPhoto,
+            photo: this.storyParent ? undefined : this.selectedPhoto,
+            parentId: this.storyParent || undefined,
             audio: this.audioPath,
             requestId: this.requestId,
             language: 'yue'
@@ -1115,7 +1175,9 @@ export default {
           } catch (_) { saved.photo = this.selectedPhoto }
           this.memories = [saved, ...this.memories.filter(m => m.id !== saved.id)]
           this.busy = false
-          this.clearSelection()
+          if (this.storyRound === 1) this.advanceStory(false)
+          else if (this.storyParent) this.finishStory()
+          else this.clearSelection()
           this.backendState = '后端已连接'
           this.notify('这段时光已珍藏')
           return
