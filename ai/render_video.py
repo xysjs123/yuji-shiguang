@@ -18,7 +18,11 @@ def srt_time(seconds):
 
 
 def render_video(storyboard, output):
-    scenes = json.loads(storyboard.read_text(encoding="utf-8-sig"))["scenes"]
+    board = json.loads(storyboard.read_text(encoding="utf-8-sig"))
+    scenes = board["scenes"]
+    transition = board.get("transition", "fade")
+    if transition not in ("fade", "slide", "cut"):
+        raise ValueError("transition 只能是 fade、slide 或 cut")
     if not scenes:
         raise ValueError("分镜没有镜头")
     output = output.resolve()
@@ -37,10 +41,29 @@ def render_video(storyboard, output):
             image = (ROOT / scene["image"]).resolve(strict=True)
             audio = (ROOT / scene["audio"]).resolve(strict=True)
             args.extend(["-loop", "1", "-framerate", "30", "-i", str(image), "-i", str(audio)])
+            # Only fade the picture around a cut. Audio and captions keep their timeline.
+            fades = ""
+            if transition == "fade" and duration >= 0.2:
+                fade_time = min(0.22, duration / 4)
+                if i > 0:
+                    fades += f",fade=t=in:st=0:d={fade_time:.6f}"
+                if i < len(scenes) - 1:
+                    fades += f",fade=t=out:st={duration - fade_time:.6f}:d={fade_time:.6f}"
+            picture = f"[v{i}]"
+            slide = transition == "slide" and i > 0 and duration >= 0.2
+            if slide:
+                picture = f"[picture{i}]"
             filters.extend([
-                f"[{i*2}:v]scale=720:1280:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=720:1280:(ow-iw)/2:(oh-ih)/2,setsar=1,trim=duration={duration:.6f},setpts=PTS-STARTPTS[v{i}]",
+                f"[{i*2}:v]scale=720:1280:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=720:1280:(ow-iw)/2:(oh-ih)/2,setsar=1,trim=duration={duration:.6f},setpts=PTS-STARTPTS{fades}{picture}",
                 f"[{i*2+1}:a]aformat=sample_rates=48000:channel_layouts=stereo,apad,atrim=duration={duration:.6f},asetpts=PTS-STARTPTS[a{i}]",
             ])
+            if slide:
+                slide_time = min(0.4, duration / 2)
+                filters.extend([
+                    f"color=c=black:s=720x1280:r=30:d={duration:.6f}[backdrop{i}]",
+                    f"[backdrop{i}]{picture}overlay=x='W*max(0,1-t/{slide_time:.6f})^2':"
+                    f"y=0:shortest=1:eval=frame[v{i}]",
+                ])
             tracks.append(f"[v{i}][a{i}]")
 
             scene_captions = scene.get("captions")

@@ -45,9 +45,9 @@ export const listMemories = async () => call(uni.request, {
 export const getMemory = async id => call(uni.request, {
   url: BASE + '/api/memories/' + encodeURIComponent(id), header: await headers()
 })
-export const createVideo = async memoryIds => call(uni.request, {
+export const createVideo = async (memoryIds, transition = "fade", photoIds) => call(uni.request, {
   url: BASE + '/api/videos', method: 'POST', header: await headers(),
-  data: {memory_ids: memoryIds}
+  data: {memory_ids: memoryIds, transition, photo_ids: photoIds}
 })
 export const getVideo = async id => call(uni.request, {
   url: BASE + '/api/videos/' + encodeURIComponent(id), header: await headers()

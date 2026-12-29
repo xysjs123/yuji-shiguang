@@ -19,6 +19,8 @@ from .worker import QueueWorker
 
 
 class Selection(BaseModel):
+    photo_ids: list[str] | None = Field(default=None, min_length=2, max_length=20)
+    transition: Literal["fade", "slide"] = "fade"
     memory_ids: list[str] = Field(min_length=2, max_length=20, description="按播放顺序传有声照片编号")
 
 
@@ -83,13 +85,14 @@ def captions(text, start, end):
     return cues
 
 
-def storyboard(data, rows, folder):
+def storyboard(data, rows, folder, transition="fade", photo_ids=None):
     elapsed = 0
     scenes = []
-    for row in rows:
+    for index, row in enumerate(rows):
         original = data / row["id"]
         image = folder / (row["id"] + ".jpg")
-        portrait(original / "preview", image)
+        photo = data / (photo_ids[index] if photo_ids is not None else row["id"])
+        portrait(photo / "preview", image)
         start = elapsed
         elapsed += row["duration_ms"]
         text = row["correction"] if row["correction"] is not None else row["machine_text"] or ""
@@ -97,7 +100,7 @@ def storyboard(data, rows, folder):
                      start=start / 1000, end=elapsed / 1000, subtitle=text,
                      captions=captions(text, start, elapsed))
         scenes.append(scene)
-    return {"duration": elapsed / 1000, "scenes": scenes}
+    return {"duration": elapsed / 1000, "scenes": scenes, "transition": transition}
 
 
 class VideoWorker(QueueWorker):
@@ -114,6 +117,13 @@ class VideoWorker(QueueWorker):
                 CREATE INDEX IF NOT EXISTS video_album ON videos(owner, created_at DESC);
                 CREATE INDEX IF NOT EXISTS video_queue ON videos(status);
             """)
+
+            columns = {row[1] for row in db.execute("PRAGMA table_info(videos)")}
+            if "transition" not in columns:
+                db.execute("ALTER TABLE videos ADD COLUMN transition TEXT NOT NULL DEFAULT 'fade'")
+
+            if "photo_ids" not in columns:
+                db.execute("ALTER TABLE videos ADD COLUMN photo_ids TEXT")
 
     def recover(self, db):
         db.execute("UPDATE videos SET status='pending' WHERE status='processing'")
@@ -145,7 +155,8 @@ class VideoWorker(QueueWorker):
                 self.folder.mkdir(exist_ok=True)
                 with TemporaryDirectory(dir=self.folder) as tmp:
                     board = Path(tmp) / "scenes.json"
-                    board.write_text(json.dumps(storyboard(self.data, rows, board.parent), ensure_ascii=False),
+                    board.write_text(json.dumps(storyboard(self.data, rows, board.parent, job["transition"],
+                                                           json.loads(job["photo_ids"]) if job["photo_ids"] else None), ensure_ascii=False),
                                      encoding="utf-8")
                     render_video(board, output)
         except Exception:
@@ -168,7 +179,10 @@ class VideoWorker(QueueWorker):
             """提交任务。转写完成后合成，同一相册的相同进行中任务会复用。"""
             if len(set(body.memory_ids)) != len(body.memory_ids):
                 raise HTTPException(422, "请勿重复选择同一条记录")
+            if body.photo_ids is not None and len(body.photo_ids) != len(body.memory_ids):
+                raise HTTPException(422, "每段录音需要确认一张照片")
             ids = json.dumps(body.memory_ids)
+            photo_ids = json.dumps(body.photo_ids or body.memory_ids)
             with closing(self.connect()) as db, db:
                 db.execute("BEGIN IMMEDIATE")
                 rows = entries(db, owner, ids)
@@ -177,16 +191,20 @@ class VideoWorker(QueueWorker):
                         raise HTTPException(422, "请选择带照片和有效录音的记录")
                     if not all((self.data / row["id"] / f).is_file() for f in ("preview", "audio")):
                         raise HTTPException(404, "所选照片或录音文件缺失")
+                photos = entries(db, owner, photo_ids)
+                if any(not row["photo_type"] or not (self.data / row["id"] / "preview").is_file()
+                       for row in photos):
+                    raise HTTPException(422, "替换照片不可用")
                 total = sum(row["duration_ms"] for row in rows)
                 if total > 600000:
                     raise HTTPException(422, "每部视频最长 10 分钟，请减少照片")
                 active = db.execute("""SELECT * FROM videos WHERE owner=? AND memory_ids=?
-                    AND status IN ('pending','processing')""", (owner, ids)).fetchone()
+                    AND transition=? AND COALESCE(photo_ids, memory_ids)=? AND status IN ('pending','processing')""", (owner, ids, body.transition, photo_ids)).fetchone()
                 if active:
                     return describe(active)
                 vid = uuid4().hex
-                db.execute("INSERT INTO videos VALUES(?,?,?,?,?,'pending',NULL)",
-                           (vid, owner, datetime.now(timezone.utc).isoformat(), ids, total))
+                db.execute("INSERT INTO videos(id, owner, created_at, memory_ids, duration_ms, status, error, transition, photo_ids) VALUES(?,?,?,?,?,'pending',NULL,?,?)",
+                           (vid, owner, datetime.now(timezone.utc).isoformat(), ids, total, body.transition, photo_ids))
                 result = describe(lookup(db, owner, vid))
             self.wake.set()
             return result
